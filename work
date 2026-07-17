@@ -1,0 +1,74 @@
+local ClientCrasher
+local rayCheck = RaycastParams.new()
+rayCheck.RespectCanCollide = true
+
+local projectileRemote = {InvokeServer = function() end}
+task.spawn(function()
+    projectileRemote = bedwars.Client:Get('ProjectileFire')
+end)
+
+local function firePearl(pos, dir, item)
+    switchItem(item.tool)
+
+    local threwPearl = projectileRemote:CallServerAsync(
+        item.tool,
+        'telepearl',
+        'telepearl',
+        pos,
+        pos,
+        dir,
+        '9U3ZAYNE',
+        {
+            shotId = '2XKTHZ4I',
+            drawDurationSec = 9e9
+        },
+        workspace:GetServerTimeNow()
+    )
+
+    if store.hand then
+        switchItem(store.hand.tool)
+    end
+
+    return threwPearl
+end
+
+ClientCrasher = vape.Categories.Minigames:CreateModule({
+    Name = 'Pearl Crasher',
+    Function = function(callback)
+        if callback then
+            if entitylib.isAlive then
+                local root = entitylib.character.RootPart
+                local pearl = getItem('telepearl')
+
+                if not pearl then
+                    ClientCrasher:Toggle()
+                    return notif('ClientCrasher', 'Missing item buddy', 5, 'warning')
+                end
+
+                rayCheck.FilterDescendantsInstances = {lplr.Character, gameCamera}
+                rayCheck.CollisionGroup = root.CollisionGroup
+
+                local ray = workspace:Raycast(root.Position, Vector3.new(0, 500, 0), rayCheck)
+                if ray then
+                    ClientCrasher:Toggle()
+                    return notif('ClientCrasher', 'You are under a block', 5, 'warning')
+                end
+
+                notif('ClientCrasher', 'Crashing please wait...', 10)
+
+                local s = firePearl(
+                    root.Position,
+                    Vector3.new(9e7, 9e9, 9e6),
+                    pearl
+                )
+
+                ClientCrasher:Toggle()
+
+                return notif('ClientCrasher', (s and 'Successfully crashed everyone' or 'Failed to crash, please retry.'), 5, (not s and 'warning'))
+            end
+            return nil
+        end
+        return nil
+    end,
+    Tooltip = 'crashes everyone'
+})
